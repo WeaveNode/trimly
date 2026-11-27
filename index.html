@@ -200,6 +200,22 @@
       background: var(--primary-hover);
     }
 
+    .secondary-btn {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: var(--surface);
+    }
+
     .drop-hint {
       margin-top: 0.65rem;
       font-size: 0.85rem;
@@ -273,6 +289,20 @@
       margin: 0.75rem auto 0;
       display: block;
       border-radius: 6px;
+    }
+
+    .file-queue-note {
+      margin-top: 0.55rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    .status-error {
+      color: #b91c1c;
+      font-size: 0.88rem;
+      font-weight: 600;
     }
 
     .img-stats-grid {
@@ -735,7 +765,7 @@
 
     <!-- Dropzone Hero -->
     <section id="dropzoneHero" class="dropzone-hero">
-      <!-- 1. Compress Image (Upgraded) -->
+      <!-- 1. Compress Image (Upgraded with PNG + JPG + WebP) -->
       <div id="panel-compress" class="tool-panel active">
         <h1>Image Compressor &amp; Resizer</h1>
         <p class="dropzone-sub">Reduce file size and resize JPG, PNG, or WebP images locally in seconds.</p>
@@ -749,6 +779,7 @@
             <select id="imgFormat">
               <option value="image/jpeg" selected>JPG (.jpg)</option>
               <option value="image/webp">WebP (.webp)</option>
+              <option value="image/png">PNG (.png)</option>
             </select>
           </label>
           <label>
@@ -760,34 +791,39 @@
             <input id="imgMaxWidth" type="number" min="50" max="6000" placeholder="Original" />
           </label>
           <button id="compressBtn" class="choose-btn" type="button" style="padding: 0.55rem 1.1rem; font-size: 0.85rem;">Compress</button>
+          <p id="imgFormatHint" class="file-queue-note" style="flex: 1 1 100%; margin-top: 0;">PNG is lossless in browsers—adjust Max Width to shrink PNG file size most.</p>
         </div>
         <div id="imgOutput" class="result-box" style="display: none;"></div>
       </div>
 
-      <!-- 2. Merge PDFs -->
+      <!-- 2. Merge PDFs (Upgraded) -->
       <div id="panel-merge-pdf" class="tool-panel">
         <h1>Merge PDFs</h1>
         <p class="dropzone-sub">Combine multiple PDF files into one document directly in your browser.</p>
         <div class="tool-options">
-          <label>
+          <label style="flex: 2 1 240px;">
             Select PDFs (2 or more)
             <input id="mergePdfInput" type="file" accept="application/pdf" multiple />
           </label>
           <button id="mergePdfBtn" class="choose-btn" type="button" style="padding: 0.55rem 1.1rem; font-size: 0.85rem;">Merge PDFs</button>
+          <button id="mergePdfClearBtn" class="secondary-btn" type="button">Clear</button>
+          <p id="mergePdfQueue" class="file-queue-note" style="flex: 1 1 100%; margin-top: 0;">No PDFs selected yet.</p>
         </div>
         <div id="mergePdfStatus" class="result-box" style="display: none;"></div>
       </div>
 
-      <!-- 3. Images to PDF -->
+      <!-- 3. Images to PDF (Upgraded) -->
       <div id="panel-img-to-pdf" class="tool-panel">
         <h1>Images to PDF</h1>
         <p class="dropzone-sub">Convert JPG or PNG photos into a clean PDF document locally.</p>
         <div class="tool-options">
-          <label>
+          <label style="flex: 2 1 240px;">
             Select JPG / PNG Images
             <input id="imgToPdfInput" type="file" accept="image/jpeg,image/png" multiple />
           </label>
           <button id="imgToPdfBtn" class="choose-btn" type="button" style="padding: 0.55rem 1.1rem; font-size: 0.85rem;">Create PDF</button>
+          <button id="imgToPdfClearBtn" class="secondary-btn" type="button">Clear</button>
+          <p id="imgToPdfQueue" class="file-queue-note" style="flex: 1 1 100%; margin-top: 0;">No images selected yet.</p>
         </div>
         <div id="imgToPdfStatus" class="result-box" style="display: none;"></div>
       </div>
@@ -967,7 +1003,7 @@
       </details>
       <details>
         <summary>Which image and PDF formats are supported?</summary>
-        <p>The image compressor accepts standard web images (JPG, PNG, WebP), PDF merger combines PDF files, and Images to PDF supports JPG and PNG files.</p>
+        <p>The image compressor accepts standard web images (JPG, PNG, WebP) and exports JPG, WebP, or PNG; PDF merger combines PDF files, and Images to PDF supports JPG and PNG files.</p>
       </details>
     </section>
 
@@ -1032,14 +1068,15 @@
       tab.addEventListener('click', () => selectTool(tab.dataset.tool));
     });
 
-    // Image Compressor & Resizer (Step 2 Upgrade)
-    const imgInput = document.getElementById('imgInput');
-    const imgFileName = document.getElementById('imgFileName');
-    const imgOutput = document.getElementById('imgOutput');
-    const imgFormatSelect = document.getElementById('imgFormat');
-
-    let currentImgFile = null;
-    let activeCompressedUrl = null;
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
 
     function formatBytes(bytes) {
       if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
@@ -1047,6 +1084,26 @@
       const kb = bytes / 1024;
       return kb < 1024 ? `${kb.toFixed(1)} KB` : `${(kb / 1024).toFixed(2)} MB`;
     }
+
+    // Image Compressor & Resizer (Step 2 Upgrade + PNG Support)
+    const imgInput = document.getElementById('imgInput');
+    const imgFileName = document.getElementById('imgFileName');
+    const imgOutput = document.getElementById('imgOutput');
+    const imgFormatSelect = document.getElementById('imgFormat');
+    const imgFormatHint = document.getElementById('imgFormatHint');
+
+    let currentImgFile = null;
+    let activeCompressedUrl = null;
+
+    imgFormatSelect.addEventListener('change', () => {
+      if (imgFormatSelect.value === 'image/png') {
+        imgFormatHint.textContent = 'PNG is lossless in browsers—adjust Max Width to shrink PNG file size most.';
+      } else if (imgFormatSelect.value === 'image/webp') {
+        imgFormatHint.textContent = 'WebP gives strong compression with Quality and Max Width adjustments.';
+      } else {
+        imgFormatHint.textContent = 'JPG uses Quality and Max Width to balance clarity and smaller file size.';
+      }
+    });
 
     function setSelectedImage(file) {
       if (!file || !file.type.startsWith('image/')) {
@@ -1063,7 +1120,6 @@
       }
     });
 
-    // Drag-and-drop on hero dropzone when Compress tab is active
     ['dragenter', 'dragover'].forEach((evtName) => {
       dropzoneHero.addEventListener(evtName, (e) => {
         if (activeTool !== 'compress') return;
@@ -1088,7 +1144,6 @@
       }
     });
 
-    // Clipboard paste (Ctrl+V / Cmd+V) when Compress tab is active
     document.addEventListener('paste', (e) => {
       if (activeTool !== 'compress') return;
       const items = e.clipboardData && e.clipboardData.items;
@@ -1112,8 +1167,13 @@
 
       const quality = Math.min(100, Math.max(10, Number(document.getElementById('imgQuality').value) || 80)) / 100;
       const maxWidth = Number(document.getElementById('imgMaxWidth').value) || 0;
-      const mimeType = imgFormatSelect.value === 'image/webp' ? 'image/webp' : 'image/jpeg';
-      const extension = mimeType === 'image/webp' ? 'webp' : 'jpg';
+      const chosenFormat = imgFormatSelect.value;
+      const mimeType = chosenFormat === 'image/png'
+        ? 'image/png'
+        : chosenFormat === 'image/webp'
+          ? 'image/webp'
+          : 'image/jpeg';
+      const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
 
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -1139,9 +1199,11 @@
           }
           ctx.drawImage(img, 0, 0, w, h);
 
+          const blobArg = mimeType === 'image/png' ? undefined : quality;
+
           canvas.toBlob((blob) => {
             if (!blob) {
-              alert('Could not process this image format in your browser.');
+              alert(`Your browser could not encode ${extension.toUpperCase()} here. Try JPG or WebP instead.`);
               return;
             }
             if (activeCompressedUrl) {
@@ -1166,7 +1228,7 @@
                   <strong>${formatBytes(file.size)}</strong>
                 </div>
                 <div class="img-stat-cell">
-                  <span>Compressed</span>
+                  <span>Output (${extension.toUpperCase()})</span>
                   <strong>${formatBytes(blob.size)} (${savingsText})</strong>
                 </div>
                 <div class="img-stat-cell">
@@ -1177,50 +1239,146 @@
               <a class="choose-btn" href="${url}" download="trimmed-${cleanBase}.${extension}" style="margin-top:0.35rem; padding:0.55rem 1.1rem; font-size:0.85rem;">Download .${extension.toUpperCase()}</a>
               <img src="${url}" alt="Compressed image preview" />
             `;
-          }, mimeType, quality);
+          }, mimeType, blobArg);
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     });
 
-    // Merge PDFs
-    document.getElementById('mergePdfBtn').addEventListener('click', async () => {
-      const files = Array.from(document.getElementById('mergePdfInput').files);
-      if (files.length < 2) return alert('Select at least two PDF files.');
+    // Merge PDFs (Step 3 Upgrade)
+    const mergePdfInput = document.getElementById('mergePdfInput');
+    const mergePdfQueue = document.getElementById('mergePdfQueue');
+    const mergePdfStatus = document.getElementById('mergePdfStatus');
+    let activeMergedPdfUrl = null;
 
-      const { PDFDocument } = PDFLib;
-      const merged = await PDFDocument.create();
-      for (const file of files) {
-        const pdf = await PDFDocument.load(await file.arrayBuffer());
-        const pages = await merged.copyPages(pdf, pdf.getPageIndices());
-        pages.forEach((p) => merged.addPage(p));
+    function updateMergeQueue() {
+      const files = Array.from(mergePdfInput.files || []);
+      if (!files.length) {
+        mergePdfQueue.textContent = 'No PDFs selected yet.';
+        return;
       }
-      const blob = new Blob([await merged.save()], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      const out = document.getElementById('mergePdfStatus');
-      out.style.display = 'block';
-      out.innerHTML = `<a class="choose-btn" href="${url}" download="merged-trimly.pdf" style="padding:0.55rem 1.1rem; font-size:0.85rem;">Download Merged PDF</a>`;
+      const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+      const names = files.map((f) => f.name).join(', ');
+      mergePdfQueue.textContent = `${files.length} PDF(s) selected (${formatBytes(totalBytes)}): ${names}`;
+    }
+
+    mergePdfInput.addEventListener('change', updateMergeQueue);
+
+    document.getElementById('mergePdfClearBtn').addEventListener('click', () => {
+      mergePdfInput.value = '';
+      updateMergeQueue();
+      mergePdfStatus.style.display = 'none';
+      mergePdfStatus.innerHTML = '';
+      if (activeMergedPdfUrl) {
+        URL.revokeObjectURL(activeMergedPdfUrl);
+        activeMergedPdfUrl = null;
+      }
     });
 
-    // Images to PDF
-    document.getElementById('imgToPdfBtn').addEventListener('click', async () => {
-      const files = Array.from(document.getElementById('imgToPdfInput').files);
-      if (!files.length) return alert('Select one or more JPG or PNG images.');
-
-      const { PDFDocument } = PDFLib;
-      const doc = await PDFDocument.create();
-      for (const file of files) {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const embedded = file.type === 'image/png' ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-        const page = doc.addPage([embedded.width, embedded.height]);
-        page.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
+    document.getElementById('mergePdfBtn').addEventListener('click', async () => {
+      const files = Array.from(mergePdfInput.files || []);
+      if (files.length < 2) {
+        mergePdfStatus.style.display = 'block';
+        mergePdfStatus.innerHTML = `<p class="status-error">Please select at least two PDF files to merge.</p>`;
+        return;
       }
-      const blob = new Blob([await doc.save()], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      const out = document.getElementById('imgToPdfStatus');
-      out.style.display = 'block';
-      out.innerHTML = `<a class="choose-btn" href="${url}" download="images-trimly.pdf" style="padding:0.55rem 1.1rem; font-size:0.85rem;">Download PDF</a>`;
+
+      mergePdfStatus.style.display = 'block';
+      mergePdfStatus.innerHTML = `<p style="font-size:0.88rem; color:var(--muted);">Merging ${files.length} PDFs locally...</p>`;
+
+      try {
+        const { PDFDocument } = PDFLib;
+        const merged = await PDFDocument.create();
+        for (const file of files) {
+          const pdf = await PDFDocument.load(await file.arrayBuffer());
+          const pages = await merged.copyPages(pdf, pdf.getPageIndices());
+          pages.forEach((p) => merged.addPage(p));
+        }
+        const pageCount = merged.getPageCount();
+        const bytes = await merged.save();
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        if (activeMergedPdfUrl) {
+          URL.revokeObjectURL(activeMergedPdfUrl);
+        }
+        const url = URL.createObjectURL(blob);
+        activeMergedPdfUrl = url;
+
+        mergePdfStatus.innerHTML = `
+          <p style="font-size:0.9rem; margin-bottom:0.65rem;">Merged <strong>${files.length} files</strong> into <strong>${pageCount} pages</strong> (${formatBytes(blob.size)})</p>
+          <a class="choose-btn" href="${url}" download="merged-trimly.pdf" style="padding:0.55rem 1.1rem; font-size:0.85rem;">Download Merged PDF</a>
+        `;
+      } catch (_) {
+        mergePdfStatus.innerHTML = `<p class="status-error">Could not merge one or more selected files. Make sure all files are valid, unencrypted PDFs.</p>`;
+      }
+    });
+
+    // Images to PDF (Step 3 Upgrade)
+    const imgToPdfInput = document.getElementById('imgToPdfInput');
+    const imgToPdfQueue = document.getElementById('imgToPdfQueue');
+    const imgToPdfStatus = document.getElementById('imgToPdfStatus');
+    let activeImgPdfUrl = null;
+
+    function updateImgToPdfQueue() {
+      const files = Array.from(imgToPdfInput.files || []);
+      if (!files.length) {
+        imgToPdfQueue.textContent = 'No images selected yet.';
+        return;
+      }
+      const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+      const names = files.map((f) => f.name).join(', ');
+      imgToPdfQueue.textContent = `${files.length} image(s) selected (${formatBytes(totalBytes)}): ${names}`;
+    }
+
+    imgToPdfInput.addEventListener('change', updateImgToPdfQueue);
+
+    document.getElementById('imgToPdfClearBtn').addEventListener('click', () => {
+      imgToPdfInput.value = '';
+      updateImgToPdfQueue();
+      imgToPdfStatus.style.display = 'none';
+      imgToPdfStatus.innerHTML = '';
+      if (activeImgPdfUrl) {
+        URL.revokeObjectURL(activeImgPdfUrl);
+        activeImgPdfUrl = null;
+      }
+    });
+
+    document.getElementById('imgToPdfBtn').addEventListener('click', async () => {
+      const files = Array.from(imgToPdfInput.files || []);
+      if (!files.length) {
+        imgToPdfStatus.style.display = 'block';
+        imgToPdfStatus.innerHTML = `<p class="status-error">Please select one or more JPG or PNG images.</p>`;
+        return;
+      }
+
+      imgToPdfStatus.style.display = 'block';
+      imgToPdfStatus.innerHTML = `<p style="font-size:0.88rem; color:var(--muted);">Building PDF from ${files.length} image(s)...</p>`;
+
+      try {
+        const { PDFDocument } = PDFLib;
+        const doc = await PDFDocument.create();
+        for (const file of files) {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const isPng = file.type === 'image/png' || /\.png$/i.test(file.name);
+          const embedded = isPng ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+          const page = doc.addPage([embedded.width, embedded.height]);
+          page.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
+        }
+        const pageCount = doc.getPageCount();
+        const blob = new Blob([await doc.save()], { type: 'application/pdf' });
+        if (activeImgPdfUrl) {
+          URL.revokeObjectURL(activeImgPdfUrl);
+        }
+        const url = URL.createObjectURL(blob);
+        activeImgPdfUrl = url;
+
+        imgToPdfStatus.innerHTML = `
+          <p style="font-size:0.9rem; margin-bottom:0.65rem;">Created PDF with <strong>${pageCount} page(s)</strong> (${formatBytes(blob.size)})</p>
+          <a class="choose-btn" href="${url}" download="images-trimly.pdf" style="padding:0.55rem 1.1rem; font-size:0.85rem;">Download PDF</a>
+        `;
+      } catch (_) {
+        imgToPdfStatus.innerHTML = `<p class="status-error">Could not convert one of the files. Please choose valid JPG or PNG images only.</p>`;
+      }
     });
 
     // Invoice Generator
@@ -1262,16 +1420,6 @@
       if (code === 'PKR') option.selected = true;
       invCurrencySelect.appendChild(option);
     });
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (ch) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-      }[ch]));
-    }
 
     function formatMoney(amount, currency) {
       return new Intl.NumberFormat('en-US', {
