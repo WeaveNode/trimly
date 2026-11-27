@@ -203,7 +203,7 @@
       margin: 1.25rem auto 0;
       max-width: 720px;
       width: 100%;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       border-radius: 8px;
       padding: 1rem;
       display: flex;
@@ -264,6 +264,77 @@
       max-width: 100%;
       margin: 0.75rem auto 0;
       display: block;
+    }
+
+    /* Invoice Layout Helpers */
+    .inv-card {
+      max-width: 780px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.95rem;
+    }
+
+    .inv-row-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .inv-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .inv-item-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.65rem;
+      display: grid;
+      grid-template-columns: 2fr 0.7fr 1fr auto;
+      gap: 0.55rem;
+      align-items: end;
+    }
+
+    .inv-field-label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      text-align: left;
+      min-width: 0;
+    }
+
+    .inv-field-label input,
+    .inv-field-label select {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.86rem;
+      padding: 0.44rem 0.58rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--text);
+      width: 100%;
+      min-width: 0;
+    }
+
+    .inv-status-badge {
+      display: inline-block;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+      margin-left: 0.4rem;
+    }
+
+    .inv-status-badge.paid {
+      background: #dcfce7;
+      color: #166534;
     }
 
     /* 2-Column Intro Row below Dropzone */
@@ -515,15 +586,14 @@
       color: var(--muted);
     }
 
-    /* Print only the generated invoice cleanly */
+    /* Print only the active invoice preview cleanly */
     @media print {
       header,
       .switcher-bar,
       .dropzone-hero h1,
       .dropzone-sub,
       .tool-options,
-      #invOutput .choose-btn,
-      #invCopyBtn,
+      #invOutput .inv-actions,
       .intro-split,
       .feature-grid,
       .howto-section,
@@ -542,7 +612,7 @@
         max-width: 100% !important;
       }
 
-      #invOutput {
+      #panel-invoice.active #invOutput {
         display: block !important;
         margin: 1.5rem auto !important;
         max-width: 680px !important;
@@ -567,8 +637,16 @@
       }
       .intro-split,
       .feature-grid,
-      .howto-grid {
+      .howto-grid,
+      .inv-row-grid,
+      .inv-meta-grid {
         grid-template-columns: 1fr;
+      }
+      .inv-item-card {
+        grid-template-columns: 1fr 1fr;
+      }
+      .inv-item-card .inv-desc-wrap {
+        grid-column: 1 / -1;
       }
       .directory-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -669,57 +747,70 @@
         <div id="imgToPdfStatus" class="result-box" style="display: none;"></div>
       </div>
 
-      <!-- 4. Invoice Generator (Upgraded) -->
+      <!-- 4. Invoice Generator -->
       <div id="panel-invoice" class="tool-panel">
         <h1>Invoice Generator</h1>
-        <p class="dropzone-sub">Build a clean invoice with live totals, saved sender defaults, and print/PDF export.</p>
+        <p class="dropzone-sub">Create a clean invoice with live totals, due dates, saved sender info, and print/PDF export.</p>
 
-        <div class="tool-options" style="max-width: 780px; flex-direction: column; align-items: stretch; gap: 0.9rem;">
-          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
-            <label>
-              From (Your Business)
+        <div class="tool-options inv-card">
+          <div class="inv-row-grid">
+            <div class="inv-field-label">
+              <span>From (Your Business)</span>
               <input id="invFrom" type="text" placeholder="WeaveNode Systems" />
-            </label>
-            <label>
-              Bill To (Client)
-              <input id="invTo" type="text" placeholder="Client Name or Company" />
-            </label>
-            <label style="flex: 0.6 1 130px;">
-              Invoice #
-              <input id="invNumber" type="text" value="INV-001" placeholder="INV-001" />
-            </label>
-            <label style="flex: 0.7 1 150px;">
-              Currency
-              <select id="invCurrency"></select>
-            </label>
-          </div>
-
-          <div style="border-top: 1px solid #e2e8f0; padding-top: 0.75rem; text-align: left;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-              <span style="font-size: 0.82rem; font-weight: 700; color: var(--text);">Line Items</span>
-              <button id="invAddItemBtn" type="button" style="font-family: inherit; font-size: 0.8rem; font-weight: 600; padding: 0.3rem 0.65rem; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; color: var(--text); cursor: pointer;">+ Add Item</button>
             </div>
-            <div id="invItemsList" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+            <div class="inv-field-label">
+              <span>Bill To (Client)</span>
+              <input id="invTo" type="text" placeholder="Client Name or Company" />
+            </div>
+            <div class="inv-field-label">
+              <span>Currency</span>
+              <select id="invCurrency"></select>
+            </div>
           </div>
 
-          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
-            <label style="flex: 0.6 1 130px;">
-              Tax (%)
-              <input id="invTax" type="number" min="0" max="100" step="0.1" value="0" />
-            </label>
-            <label style="flex: 0.7 1 140px;">
-              Discount
+          <div class="inv-meta-grid">
+            <div class="inv-field-label">
+              <span>Invoice #</span>
+              <input id="invNumber" type="text" value="INV-001" placeholder="INV-001" />
+            </div>
+            <div class="inv-field-label">
+              <span>Due Date</span>
+              <input id="invDueDate" type="date" />
+            </div>
+            <div class="inv-field-label">
+              <span>Status</span>
+              <select id="invStatus">
+                <option value="Unpaid" selected>Unpaid</option>
+                <option value="Paid">Paid</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="border-top: 1px solid #e2e8f0; padding-top: 0.75rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.55rem;">
+              <span style="font-size: 0.82rem; font-weight: 700; color: var(--text);">Items</span>
+              <button id="invAddItemBtn" type="button" style="font-family: inherit; font-size: 0.8rem; font-weight: 600; padding: 0.32rem 0.68rem; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; color: var(--text); cursor: pointer;">+ Add Item</button>
+            </div>
+            <div id="invItemsList" style="display: flex; flex-direction: column; gap: 0.55rem;"></div>
+          </div>
+
+          <div class="inv-meta-grid">
+            <div class="inv-field-label">
+              <span>Discount (Amount)</span>
               <input id="invDiscount" type="number" min="0" step="0.01" value="0" />
-            </label>
-            <label style="flex: 1.4 1 220px;">
-              Notes / Payment Terms
-              <input id="invNotes" type="text" placeholder="Thank you for your business. Due within 7 days." />
-            </label>
+            </div>
+            <div class="inv-field-label">
+              <span>Tax (%)</span>
+              <input id="invTax" type="number" min="0" max="100" step="0.1" value="0" />
+            </div>
+            <div class="inv-field-label">
+              <span>Notes / Terms</span>
+              <input id="invNotes" type="text" placeholder="Payment details or note" />
+            </div>
           </div>
 
-          <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; padding-top: 0.25rem;">
-            <button id="invGenerateBtn" class="choose-btn" type="button" style="padding: 0.55rem 1.2rem; font-size: 0.85rem;">Refresh Preview</button>
-            <button id="invResetBtn" type="button" style="font-family: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.55rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: var(--text); cursor: pointer;">Clear</button>
+          <div style="display: flex; justify-content: flex-end; padding-top: 0.15rem;">
+            <button id="invResetBtn" type="button" style="font-family: inherit; font-size: 0.82rem; font-weight: 600; padding: 0.42rem 0.85rem; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; color: var(--muted); cursor: pointer;">Reset Form</button>
           </div>
         </div>
 
@@ -976,11 +1067,13 @@
       out.innerHTML = `<a class="choose-btn" href="${url}" download="images-trimly.pdf" style="padding:0.55rem 1.1rem; font-size:0.85rem;">Download PDF</a>`;
     });
 
-    // Invoice Generator (Step 1 Upgrade)
+    // Invoice Generator
     const invCurrencySelect = document.getElementById('invCurrency');
     const invFromInput = document.getElementById('invFrom');
     const invToInput = document.getElementById('invTo');
     const invNumberInput = document.getElementById('invNumber');
+    const invDueDateInput = document.getElementById('invDueDate');
+    const invStatusSelect = document.getElementById('invStatus');
     const invTaxInput = document.getElementById('invTax');
     const invDiscountInput = document.getElementById('invDiscount');
     const invNotesInput = document.getElementById('invNotes');
@@ -1031,24 +1124,42 @@
       }).format(Number.isFinite(amount) ? amount : 0);
     }
 
+    function formatDateDisplay(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return Number.isNaN(dt.getTime())
+        ? isoDate
+        : dt.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
     function addLineItem(desc = '', qty = 1, rate = '') {
-      const row = document.createElement('div');
-      row.className = 'inv-item-row';
-      row.style.cssText = 'display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;';
-      row.innerHTML = `
-        <input type="text" class="inv-item-desc" placeholder="Item or service description" value="${escapeHtml(desc)}" style="flex: 2 1 180px; font-family: inherit; font-size: 0.86rem; padding: 0.42rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 0;" />
-        <input type="number" class="inv-item-qty" min="0.01" step="any" placeholder="Qty" value="${qty}" style="flex: 0.5 1 70px; font-family: inherit; font-size: 0.86rem; padding: 0.42rem 0.55rem; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 0;" />
-        <input type="number" class="inv-item-rate" min="0" step="0.01" placeholder="Price" value="${rate}" style="flex: 0.8 1 100px; font-family: inherit; font-size: 0.86rem; padding: 0.42rem 0.55rem; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 0;" />
-        <button type="button" class="inv-remove-item" title="Remove item" style="font-family: inherit; font-size: 0.82rem; font-weight: 700; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; cursor: pointer;">✕</button>
+      const card = document.createElement('div');
+      card.className = 'inv-item-card';
+      card.innerHTML = `
+        <div class="inv-field-label inv-desc-wrap">
+          <span>Description</span>
+          <input type="text" class="inv-item-desc" placeholder="Service or item name" value="${escapeHtml(desc)}" />
+        </div>
+        <div class="inv-field-label">
+          <span>Qty</span>
+          <input type="number" class="inv-item-qty" min="0.01" step="any" value="${qty}" />
+        </div>
+        <div class="inv-field-label">
+          <span>Price</span>
+          <input type="number" class="inv-item-rate" min="0" step="0.01" placeholder="0.00" value="${rate}" />
+        </div>
+        <button type="button" class="inv-remove-item" title="Remove item" style="font-family: inherit; font-size: 0.82rem; font-weight: 700; height: 34px; padding: 0 0.65rem; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; cursor: pointer;">✕</button>
       `;
-      row.querySelector('.inv-remove-item').addEventListener('click', () => {
+      card.querySelector('.inv-remove-item').addEventListener('click', () => {
         if (invItemsList.children.length > 1) {
-          row.remove();
+          card.remove();
           renderInvoice();
         }
       });
-      row.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', renderInvoice));
-      invItemsList.appendChild(row);
+      card.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', renderInvoice));
+      invItemsList.appendChild(card);
     }
 
     function savePrefs() {
@@ -1077,15 +1188,17 @@
       const from = invFromInput.value.trim() || 'Your Business';
       const to = invToInput.value.trim() || 'Client';
       const invNo = invNumberInput.value.trim() || 'INV-001';
+      const dueDateText = formatDateDisplay(invDueDateInput.value);
+      const status = invStatusSelect.value === 'Paid' ? 'Paid' : 'Unpaid';
       const currency = invCurrencySelect.value;
-      const taxPct = Math.max(0, Number(invTaxInput.value) || 0);
       const discount = Math.max(0, Number(invDiscountInput.value) || 0);
+      const taxPct = Math.max(0, Number(invTaxInput.value) || 0);
       const notes = invNotesInput.value.trim();
 
-      const items = Array.from(invItemsList.querySelectorAll('.inv-item-row')).map((row) => {
-        const desc = row.querySelector('.inv-item-desc').value.trim() || 'Service / Item';
-        const qty = Math.max(0, Number(row.querySelector('.inv-item-qty').value) || 0);
-        const rate = Math.max(0, Number(row.querySelector('.inv-item-rate').value) || 0);
+      const items = Array.from(invItemsList.querySelectorAll('.inv-item-card')).map((card) => {
+        const desc = card.querySelector('.inv-item-desc').value.trim() || 'Service / Item';
+        const qty = Math.max(0, Number(card.querySelector('.inv-item-qty').value) || 0);
+        const rate = Math.max(0, Number(card.querySelector('.inv-item-rate').value) || 0);
         return { desc, qty, rate, lineTotal: qty * rate };
       });
 
@@ -1108,10 +1221,12 @@
       invOutput.innerHTML = `
         <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; border-bottom: 2px solid #0f172a; padding-bottom: 0.75rem; margin-bottom: 0.85rem;">
           <div>
-            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.15rem; font-weight: 700; color: #0f172a;">INVOICE</div>
-            <div style="font-size: 0.82rem; color: #475569;">#${escapeHtml(invNo)} &bull; ${dateStr}</div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.15rem; font-weight: 700; color: #0f172a;">
+              INVOICE <span class="inv-status-badge ${status === 'Paid' ? 'paid' : ''}">${escapeHtml(status)}</span>
+            </div>
+            <div style="font-size: 0.82rem; color: #475569;">#${escapeHtml(invNo)} &bull; Issued ${dateStr}${dueDateText ? ` &bull; Due ${escapeHtml(dueDateText)}` : ''}</div>
           </div>
-          <div style="text-align: right; font-size: 0.86rem;">
+          <div style="font-size: 0.86rem; line-height: 1.5;">
             <div><strong>From:</strong> ${escapeHtml(from)}</div>
             <div><strong>Bill To:</strong> ${escapeHtml(to)}</div>
           </div>
@@ -1122,14 +1237,14 @@
             <tr style="border-bottom: 1px solid #cbd5e1; color: #475569; font-size: 0.8rem; text-align: left;">
               <th style="padding: 0.35rem 0.25rem;">Description</th>
               <th style="padding: 0.35rem 0.25rem; text-align: right;">Qty</th>
-              <th style="padding: 0.35rem 0.25rem; text-align: right;">Rate</th>
+              <th style="padding: 0.35rem 0.25rem; text-align: right;">Price</th>
               <th style="padding: 0.35rem 0.25rem; text-align: right;">Amount</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
         </table>
 
-        <div style="max-width: 260px; margin-left: auto; font-size: 0.88rem;">
+        <div style="max-width: 270px; margin-left: auto; font-size: 0.88rem;">
           <div style="display: flex; justify-content: space-between; padding: 0.2rem 0;">
             <span>Subtotal</span><span>${formatMoney(subtotal, currency)}</span>
           </div>
@@ -1142,7 +1257,7 @@
 
         ${notes ? `<p style="margin-top: 0.75rem; font-size: 0.84rem; color: #475569; border-top: 1px solid #f1f5f9; padding-top: 0.6rem;">${escapeHtml(notes)}</p>` : ''}
 
-        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-top: 0.95rem;">
+        <div class="inv-actions" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-top: 0.95rem;">
           <button class="choose-btn" type="button" onclick="window.print()" style="padding: 0.55rem 1.1rem; font-size: 0.85rem;">Print / Save PDF</button>
           <button id="invCopyBtn" type="button" style="font-family: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.55rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; cursor: pointer;">Copy Summary</button>
         </div>
@@ -1150,8 +1265,9 @@
 
       document.getElementById('invCopyBtn').addEventListener('click', (e) => {
         const lines = [
-          `Invoice #${invNo} (${dateStr})`,
+          `Invoice #${invNo} (${status})`,
           `From: ${from} | Bill To: ${to}`,
+          ...(dueDateText ? [`Due Date: ${dueDateText}`] : []),
           ...items.map((it) => `- ${it.desc} (${it.qty} x ${formatMoney(it.rate, currency)}) = ${formatMoney(it.lineTotal, currency)}`),
           `Total: ${formatMoney(grandTotal, currency)}`
         ];
@@ -1167,20 +1283,20 @@
       renderInvoice();
     });
 
-    document.getElementById('invGenerateBtn').addEventListener('click', renderInvoice);
-
     document.getElementById('invResetBtn').addEventListener('click', () => {
       invToInput.value = '';
       invNumberInput.value = 'INV-001';
-      invTaxInput.value = '0';
+      invDueDateInput.value = '';
+      invStatusSelect.value = 'Unpaid';
       invDiscountInput.value = '0';
+      invTaxInput.value = '0';
       invNotesInput.value = '';
       invItemsList.innerHTML = '';
       addLineItem('Web utility setup', 1, '199');
       renderInvoice();
     });
 
-    [invFromInput, invToInput, invNumberInput, invCurrencySelect, invTaxInput, invDiscountInput, invNotesInput]
+    [invFromInput, invToInput, invNumberInput, invDueDateInput, invStatusSelect, invCurrencySelect, invDiscountInput, invTaxInput, invNotesInput]
       .forEach((el) => el.addEventListener('input', renderInvoice));
 
     loadPrefs();
