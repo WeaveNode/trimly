@@ -487,6 +487,42 @@
       color: var(--muted);
     }
 
+    /* Print only the generated invoice cleanly */
+    @media print {
+      header,
+      .switcher-bar,
+      .dropzone-hero h1,
+      .dropzone-sub,
+      .tool-options,
+      #invOutput .choose-btn,
+      .intro-split,
+      .feature-grid,
+      .howto-section,
+      .faq-section,
+      .directory-section,
+      footer {
+        display: none !important;
+      }
+
+      body,
+      .container,
+      .dropzone-hero {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+
+      #invOutput {
+        display: block !important;
+        margin: 1.5rem auto !important;
+        max-width: 680px !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 1.5rem !important;
+        text-align: left !important;
+      }
+    }
+
     @media (max-width: 820px) {
       .nav-inner {
         grid-template-columns: auto 1fr;
@@ -610,12 +646,7 @@
           </label>
           <label>
             Currency
-            <select id="invCurrency">
-              <option value="PKR " selected>PKR (Rs)</option>
-              <option value="$">USD ($)</option>
-              <option value="€">EUR (€)</option>
-              <option value="£">GBP (£)</option>
-            </select>
+            <select id="invCurrency"></select>
           </label>
           <label>
             Amount
@@ -880,18 +911,51 @@
       out.innerHTML = `<a class="choose-btn" href="${url}" download="images-trimly.pdf" style="padding:0.55rem 1.1rem; font-size:0.85rem;">Download PDF</a>`;
     });
 
+    // Populate all active ISO 4217 currencies
+    const invCurrencySelect = document.getElementById('invCurrency');
+    const currencyCodes = [
+      'PKR', 'USD', 'EUR', 'GBP', 'AED', 'AFN', 'ALL', 'AMD', 'AOA', 'ARS', 'AUD', 'AWG', 'AZN',
+      'BAM', 'BBD', 'BDT', 'BHD', 'BIF', 'BMD', 'BND', 'BOB', 'BRL', 'BSD', 'BTN', 'BWP', 'BYN',
+      'BZD', 'CAD', 'CDF', 'CHF', 'CLP', 'CNY', 'COP', 'CRC', 'CUP', 'CVE', 'CZK', 'DJF', 'DKK',
+      'DOP', 'DZD', 'EGP', 'ERN', 'ETB', 'FJD', 'FKP', 'GEL', 'GHS', 'GIP', 'GMD', 'GNF', 'GTQ',
+      'GYD', 'HKD', 'HNL', 'HTG', 'HUF', 'IDR', 'ILS', 'INR', 'IQD', 'IRR', 'ISK', 'JMD', 'JOD',
+      'JPY', 'KES', 'KGS', 'KHR', 'KMF', 'KPW', 'KRW', 'KWD', 'KYD', 'KZT', 'LAK', 'LBP', 'LKR',
+      'LRD', 'LSL', 'LYD', 'MAD', 'MDL', 'MGA', 'MKD', 'MMK', 'MNT', 'MOP', 'MRU', 'MUR', 'MVR',
+      'MWK', 'MXN', 'MYR', 'MZN', 'NAD', 'NGN', 'NIO', 'NOK', 'NPR', 'NZD', 'OMR', 'PAB', 'PEN',
+      'PGK', 'PHP', 'PLN', 'PYG', 'QAR', 'RON', 'RSD', 'RUB', 'RWF', 'SAR', 'SBD', 'SCR', 'SDG',
+      'SEK', 'SGD', 'SHP', 'SLE', 'SOS', 'SRD', 'SSP', 'STN', 'SVC', 'SYP', 'SZL', 'THB', 'TJS',
+      'TMT', 'TND', 'TOP', 'TRY', 'TTD', 'TWD', 'TZS', 'UAH', 'UGX', 'UYU', 'UZS', 'VED', 'VND',
+      'VUV', 'WST', 'XAF', 'XCD', 'XCG', 'XOF', 'XPF', 'YER', 'ZAR', 'ZMW', 'ZWL'
+    ];
+
+    const displayNames = new Intl.DisplayNames(['en'], { type: 'currency' });
+
+    currencyCodes.forEach((code) => {
+      const option = document.createElement('option');
+      option.value = code;
+      const name = displayNames.of(code) || code;
+      option.textContent = `${code} — ${name}`;
+      if (code === 'PKR') option.selected = true;
+      invCurrencySelect.appendChild(option);
+    });
+
     // Invoice Generator
     document.getElementById('invGenerateBtn').addEventListener('click', () => {
       const from = document.getElementById('invFrom').value.trim() || 'Your Business';
       const to = document.getElementById('invTo').value.trim() || 'Client';
       const desc = document.getElementById('invDesc').value.trim() || 'Services rendered';
-      const currency = document.getElementById('invCurrency').value;
-      const amount = Number(document.getElementById('invAmount').value || 0).toFixed(2);
+      const currency = invCurrencySelect.value;
+      const rawAmount = Number(document.getElementById('invAmount').value || 0);
+      const formattedAmount = new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency
+      }).format(rawAmount);
+
       const out = document.getElementById('invOutput');
       out.style.display = 'block';
       out.innerHTML = `
         <p><strong>From:</strong> ${from} &bull; <strong>Bill To:</strong> ${to}</p>
-        <p style="margin-top:0.25rem;"><strong>Item:</strong> ${desc} — <strong>${currency}${amount}</strong></p>
+        <p style="margin-top:0.25rem;"><strong>Item:</strong> ${desc} — <strong>${formattedAmount}</strong></p>
         <button class="choose-btn" type="button" onclick="window.print()" style="margin-top:0.7rem; padding:0.5rem 1rem; font-size:0.82rem;">Print / Save PDF</button>
       `;
     });
