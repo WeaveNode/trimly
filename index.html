@@ -419,6 +419,38 @@
       color: #166534;
     }
 
+    .inv-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-bottom: 0.85rem;
+    }
+
+    .inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .inv-table th {
+      padding: 0.35rem 0.3rem;
+      border-bottom: 1px solid #cbd5e1;
+      color: #475569;
+      font-size: 0.78rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .inv-table td {
+      padding: 0.45rem 0.3rem;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+    }
+
+    .inv-num-cell {
+      text-align: right !important;
+      white-space: nowrap;
+    }
+
     /* 2-Column Intro Row below Dropzone */
     .intro-split {
       display: grid;
@@ -731,6 +763,16 @@
       .inv-item-card .inv-desc-wrap {
         grid-column: 1 / -1;
       }
+      .inv-table {
+        font-size: 0.78rem;
+      }
+      .inv-table th {
+        font-size: 0.72rem;
+        padding: 0.3rem 0.2rem;
+      }
+      .inv-table td {
+        padding: 0.4rem 0.2rem;
+      }
       .directory-grid {
         grid-template-columns: repeat(2, 1fr);
       }
@@ -913,7 +955,7 @@
         <div id="invOutput" class="result-box" style="max-width: 780px; text-align: left;"></div>
       </div>
 
-      <!-- 5. QR Generator (Upgraded) -->
+      <!-- 5. QR Generator -->
       <div id="panel-qr" class="tool-panel">
         <h1>QR Code Generator</h1>
         <p class="dropzone-sub">Generate a crisp QR code for any link or text and download it as a PNG.</p>
@@ -1548,10 +1590,10 @@
 
       const rowsHtml = items.map((it) => `
         <tr>
-          <td style="padding: 0.45rem 0.25rem; border-bottom: 1px solid #f1f5f9;">${escapeHtml(it.desc)}</td>
-          <td style="padding: 0.45rem 0.25rem; border-bottom: 1px solid #f1f5f9; text-align: right;">${it.qty}</td>
-          <td style="padding: 0.45rem 0.25rem; border-bottom: 1px solid #f1f5f9; text-align: right;">${formatMoney(it.rate, currency)}</td>
-          <td style="padding: 0.45rem 0.25rem; border-bottom: 1px solid #f1f5f9; text-align: right; font-weight: 600;">${formatMoney(it.lineTotal, currency)}</td>
+          <td>${escapeHtml(it.desc)}</td>
+          <td class="inv-num-cell">${it.qty}</td>
+          <td class="inv-num-cell">${formatMoney(it.rate, currency)}</td>
+          <td class="inv-num-cell" style="font-weight: 600;">${formatMoney(it.lineTotal, currency)}</td>
         </tr>
       `).join('');
 
@@ -1570,26 +1612,28 @@
           </div>
         </div>
 
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 0.85rem;">
-          <thead>
-            <tr style="border-bottom: 1px solid #cbd5e1; color: #475569; font-size: 0.8rem; text-align: left;">
-              <th style="padding: 0.35rem 0.25rem;">Description</th>
-              <th style="padding: 0.35rem 0.25rem; text-align: right;">Qty</th>
-              <th style="padding: 0.35rem 0.25rem; text-align: right;">Price</th>
-              <th style="padding: 0.35rem 0.25rem; text-align: right;">Amount</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
+        <div class="inv-table-wrap">
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th class="inv-num-cell">Qty</th>
+                <th class="inv-num-cell">Price</th>
+                <th class="inv-num-cell">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
 
-        <div style="max-width: 270px; margin-left: auto; font-size: 0.88rem;">
-          <div style="display: flex; justify-content: space-between; padding: 0.2rem 0;">
-            <span>Subtotal</span><span>${formatMoney(subtotal, currency)}</span>
+        <div style="max-width: 280px; margin-left: auto; font-size: 0.88rem;">
+          <div style="display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.2rem 0;">
+            <span>Subtotal</span><span style="white-space: nowrap;">${formatMoney(subtotal, currency)}</span>
           </div>
-          ${discount > 0 ? `<div style="display: flex; justify-content: space-between; padding: 0.2rem 0; color: #475569;"><span>Discount</span><span>-${formatMoney(discount, currency)}</span></div>` : ''}
-          ${taxPct > 0 ? `<div style="display: flex; justify-content: space-between; padding: 0.2rem 0; color: #475569;"><span>Tax (${taxPct}%)</span><span>${formatMoney(taxAmount, currency)}</span></div>` : ''}
-          <div style="display: flex; justify-content: space-between; padding: 0.45rem 0; margin-top: 0.3rem; border-top: 1px solid #cbd5e1; font-size: 1rem; font-weight: 700; color: #0f172a;">
-            <span>Total</span><span>${formatMoney(grandTotal, currency)}</span>
+          ${discount > 0 ? `<div style="display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.2rem 0; color: #475569;"><span>Discount</span><span style="white-space: nowrap;">-${formatMoney(discount, currency)}</span></div>` : ''}
+          ${taxPct > 0 ? `<div style="display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.2rem 0; color: #475569;"><span>Tax (${taxPct}%)</span><span style="white-space: nowrap;">${formatMoney(taxAmount, currency)}</span></div>` : ''}
+          <div style="display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.45rem 0; margin-top: 0.3rem; border-top: 1px solid #cbd5e1; font-size: 1rem; font-weight: 700; color: #0f172a;">
+            <span>Total</span><span style="white-space: nowrap;">${formatMoney(grandTotal, currency)}</span>
           </div>
         </div>
 
@@ -1644,7 +1688,7 @@
     addLineItem('Web utility setup', 1, '199');
     renderInvoice();
 
-    // QR Generator (Step 4 Upgrade)
+    // QR Generator
     const qrTextInput = document.getElementById('qrText');
     const qrSizeSelect = document.getElementById('qrSize');
     const qrThemeSelect = document.getElementById('qrTheme');
