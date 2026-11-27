@@ -210,6 +210,10 @@
       background: #ffffff;
       color: var(--text);
       cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .secondary-btn:hover {
@@ -289,6 +293,17 @@
       margin: 0.75rem auto 0;
       display: block;
       border-radius: 6px;
+    }
+
+    #qrCanvas {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #qrCanvas img,
+    #qrCanvas canvas {
+      margin: 0 auto;
     }
 
     .file-queue-note {
@@ -765,7 +780,7 @@
 
     <!-- Dropzone Hero -->
     <section id="dropzoneHero" class="dropzone-hero">
-      <!-- 1. Compress Image (Upgraded with PNG + JPG + WebP) -->
+      <!-- 1. Compress Image -->
       <div id="panel-compress" class="tool-panel active">
         <h1>Image Compressor &amp; Resizer</h1>
         <p class="dropzone-sub">Reduce file size and resize JPG, PNG, or WebP images locally in seconds.</p>
@@ -791,12 +806,12 @@
             <input id="imgMaxWidth" type="number" min="50" max="6000" placeholder="Original" />
           </label>
           <button id="compressBtn" class="choose-btn" type="button" style="padding: 0.55rem 1.1rem; font-size: 0.85rem;">Compress</button>
-          <p id="imgFormatHint" class="file-queue-note" style="flex: 1 1 100%; margin-top: 0;">PNG is lossless in browsers—adjust Max Width to shrink PNG file size most.</p>
+          <p id="imgFormatHint" class="file-queue-note" style="flex: 1 1 100%; margin-top: 0;">JPG uses Quality and Max Width to balance clarity and smaller file size.</p>
         </div>
         <div id="imgOutput" class="result-box" style="display: none;"></div>
       </div>
 
-      <!-- 2. Merge PDFs (Upgraded) -->
+      <!-- 2. Merge PDFs -->
       <div id="panel-merge-pdf" class="tool-panel">
         <h1>Merge PDFs</h1>
         <p class="dropzone-sub">Combine multiple PDF files into one document directly in your browser.</p>
@@ -812,7 +827,7 @@
         <div id="mergePdfStatus" class="result-box" style="display: none;"></div>
       </div>
 
-      <!-- 3. Images to PDF (Upgraded) -->
+      <!-- 3. Images to PDF -->
       <div id="panel-img-to-pdf" class="tool-panel">
         <h1>Images to PDF</h1>
         <p class="dropzone-sub">Convert JPG or PNG photos into a clean PDF document locally.</p>
@@ -828,7 +843,7 @@
         <div id="imgToPdfStatus" class="result-box" style="display: none;"></div>
       </div>
 
-      <!-- 4. Invoice Generator (Upgraded) -->
+      <!-- 4. Invoice Generator -->
       <div id="panel-invoice" class="tool-panel">
         <h1>Invoice Generator</h1>
         <p class="dropzone-sub">Create a clean invoice with live totals, due dates, saved sender info, and print/PDF export.</p>
@@ -898,19 +913,38 @@
         <div id="invOutput" class="result-box" style="max-width: 780px; text-align: left;"></div>
       </div>
 
-      <!-- 5. QR Generator -->
+      <!-- 5. QR Generator (Upgraded) -->
       <div id="panel-qr" class="tool-panel">
         <h1>QR Code Generator</h1>
-        <p class="dropzone-sub">Generate a crisp QR code for any link or text in your browser.</p>
+        <p class="dropzone-sub">Generate a crisp QR code for any link or text and download it as a PNG.</p>
         <div class="tool-options">
-          <label>
+          <label style="flex: 2 1 220px;">
             URL or Text
-            <input id="qrText" type="text" placeholder="https://example.com" />
+            <input id="qrText" type="text" placeholder="https://trimly.sdragonball936.workers.dev" />
+          </label>
+          <label>
+            Size
+            <select id="qrSize">
+              <option value="180" selected>180 &times; 180 px</option>
+              <option value="240">240 &times; 240 px</option>
+              <option value="300">300 &times; 300 px</option>
+            </select>
+          </label>
+          <label>
+            Color Theme
+            <select id="qrTheme">
+              <option value="#0f172a" selected>Navy on White</option>
+              <option value="#0b6ef6">Electric Blue on White</option>
+            </select>
           </label>
           <button id="qrGenerateBtn" class="choose-btn" type="button" style="padding: 0.55rem 1.1rem; font-size: 0.85rem;">Generate QR</button>
+          <button id="qrClearBtn" class="secondary-btn" type="button">Clear</button>
         </div>
         <div id="qrOutput" class="result-box" style="display: none;">
           <div id="qrCanvas"></div>
+          <div id="qrActions" style="margin-top: 0.85rem; display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap;">
+            <a id="qrDownloadBtn" class="choose-btn" href="#" download="trimly-qr.png" style="padding: 0.55rem 1.1rem; font-size: 0.85rem;">Download PNG</a>
+          </div>
         </div>
       </div>
     </section>
@@ -1085,7 +1119,7 @@
       return kb < 1024 ? `${kb.toFixed(1)} KB` : `${(kb / 1024).toFixed(2)} MB`;
     }
 
-    // Image Compressor & Resizer (Step 2 Upgrade + PNG Support)
+    // Image Compressor & Resizer
     const imgInput = document.getElementById('imgInput');
     const imgFileName = document.getElementById('imgFileName');
     const imgOutput = document.getElementById('imgOutput');
@@ -1246,7 +1280,7 @@
       reader.readAsDataURL(file);
     });
 
-    // Merge PDFs (Step 3 Upgrade)
+    // Merge PDFs
     const mergePdfInput = document.getElementById('mergePdfInput');
     const mergePdfQueue = document.getElementById('mergePdfQueue');
     const mergePdfStatus = document.getElementById('mergePdfStatus');
@@ -1313,7 +1347,7 @@
       }
     });
 
-    // Images to PDF (Step 3 Upgrade)
+    // Images to PDF
     const imgToPdfInput = document.getElementById('imgToPdfInput');
     const imgToPdfQueue = document.getElementById('imgToPdfQueue');
     const imgToPdfStatus = document.getElementById('imgToPdfStatus');
@@ -1610,15 +1644,75 @@
     addLineItem('Web utility setup', 1, '199');
     renderInvoice();
 
-    // QR Generator
-    document.getElementById('qrGenerateBtn').addEventListener('click', () => {
-      const text = document.getElementById('qrText').value.trim();
+    // QR Generator (Step 4 Upgrade)
+    const qrTextInput = document.getElementById('qrText');
+    const qrSizeSelect = document.getElementById('qrSize');
+    const qrThemeSelect = document.getElementById('qrTheme');
+    const qrOutput = document.getElementById('qrOutput');
+    const qrContainer = document.getElementById('qrCanvas');
+    const qrDownloadBtn = document.getElementById('qrDownloadBtn');
+
+    function buildQrCode() {
+      const text = qrTextInput.value.trim();
       if (!text) return alert('Enter a URL or text.');
-      const out = document.getElementById('qrOutput');
-      const container = document.getElementById('qrCanvas');
-      container.innerHTML = '';
-      out.style.display = 'block';
-      new QRCode(container, { text, width: 180, height: 180 });
+
+      const size = Number(qrSizeSelect.value) || 180;
+      const colorDark = qrThemeSelect.value === '#0b6ef6' ? '#0b6ef6' : '#0f172a';
+
+      qrContainer.innerHTML = '';
+      qrOutput.style.display = 'block';
+
+      new QRCode(qrContainer, {
+        text,
+        width: size,
+        height: size,
+        colorDark,
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      requestAnimationFrame(() => {
+        const exportCanvas = document.createElement('canvas');
+        const pad = 16;
+        exportCanvas.width = size + pad * 2;
+        exportCanvas.height = size + pad * 2;
+        const ctx = exportCanvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+        const renderedCanvas = qrContainer.querySelector('canvas');
+        const renderedImg = qrContainer.querySelector('img');
+
+        if (renderedCanvas) {
+          ctx.drawImage(renderedCanvas, pad, pad, size, size);
+          qrDownloadBtn.href = exportCanvas.toDataURL('image/png');
+        } else if (renderedImg) {
+          const finalizeImg = () => {
+            ctx.drawImage(renderedImg, pad, pad, size, size);
+            qrDownloadBtn.href = exportCanvas.toDataURL('image/png');
+          };
+          if (renderedImg.complete) {
+            finalizeImg();
+          } else {
+            renderedImg.onload = finalizeImg;
+          }
+        }
+      });
+    }
+
+    document.getElementById('qrGenerateBtn').addEventListener('click', buildQrCode);
+    qrTextInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        buildQrCode();
+      }
+    });
+
+    document.getElementById('qrClearBtn').addEventListener('click', () => {
+      qrTextInput.value = '';
+      qrContainer.innerHTML = '';
+      qrDownloadBtn.href = '#';
+      qrOutput.style.display = 'none';
     });
   </script>
 </body>
