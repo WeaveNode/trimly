@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://your-site.pages.dev/sitemap.xml
+Sitemap: https://trimly.sdragonball936.workers.dev/sitemap.xml
