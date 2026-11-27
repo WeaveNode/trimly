@@ -143,6 +143,13 @@
       text-align: center;
       margin-top: 0.5rem;
       overflow: hidden;
+      border: 2px solid transparent;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone-hero.drag-over {
+      border-color: var(--text);
+      background: #ffca28;
     }
 
     .tool-panel {
@@ -197,6 +204,7 @@
       margin-top: 0.65rem;
       font-size: 0.85rem;
       color: #1e293b;
+      overflow-wrap: anywhere;
     }
 
     .tool-options {
@@ -224,7 +232,7 @@
       gap: 0.25rem;
       min-width: 0;
       max-width: 100%;
-      flex: 1 1 200px;
+      flex: 1 1 160px;
     }
 
     .tool-options input,
@@ -264,6 +272,35 @@
       max-width: 100%;
       margin: 0.75rem auto 0;
       display: block;
+      border-radius: 6px;
+    }
+
+    .img-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.6rem;
+      text-align: left;
+      margin-bottom: 0.65rem;
+    }
+
+    .img-stat-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.82rem;
+    }
+
+    .img-stat-cell span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    .img-stat-cell strong {
+      color: var(--text);
+      font-size: 0.9rem;
     }
 
     /* Invoice Layout Helpers */
@@ -639,7 +676,8 @@
       .feature-grid,
       .howto-grid,
       .inv-row-grid,
-      .inv-meta-grid {
+      .inv-meta-grid,
+      .img-stats-grid {
         grid-template-columns: 1fr;
       }
       .inv-item-card {
@@ -696,16 +734,23 @@
     </div>
 
     <!-- Dropzone Hero -->
-    <section class="dropzone-hero">
-      <!-- 1. Compress Image -->
+    <section id="dropzoneHero" class="dropzone-hero">
+      <!-- 1. Compress Image (Upgraded) -->
       <div id="panel-compress" class="tool-panel active">
         <h1>Image Compressor &amp; Resizer</h1>
         <p class="dropzone-sub">Reduce file size and resize JPG, PNG, or WebP images locally in seconds.</p>
         <button class="choose-btn" type="button" onclick="document.getElementById('imgInput').click()">Choose File</button>
-        <p id="imgFileName" class="drop-hint">or drop your image here</p>
+        <p id="imgFileName" class="drop-hint">or drop your image here &bull; paste with Ctrl+V / Cmd+V</p>
         <input id="imgInput" type="file" accept="image/*" hidden />
 
         <div class="tool-options">
+          <label>
+            Format
+            <select id="imgFormat">
+              <option value="image/jpeg" selected>JPG (.jpg)</option>
+              <option value="image/webp">WebP (.webp)</option>
+            </select>
+          </label>
           <label>
             Quality (10–100%)
             <input id="imgQuality" type="number" min="10" max="100" value="80" />
@@ -747,7 +792,7 @@
         <div id="imgToPdfStatus" class="result-box" style="display: none;"></div>
       </div>
 
-      <!-- 4. Invoice Generator -->
+      <!-- 4. Invoice Generator (Upgraded) -->
       <div id="panel-invoice" class="tool-panel">
         <h1>Invoice Generator</h1>
         <p class="dropzone-sub">Create a clean invoice with live totals, due dates, saved sender info, and print/PDF export.</p>
@@ -972,8 +1017,12 @@
   <script>
     const tabs = document.querySelectorAll('.tool-tab');
     const panels = document.querySelectorAll('.tool-panel');
+    const dropzoneHero = document.getElementById('dropzoneHero');
+
+    let activeTool = 'compress';
 
     function selectTool(toolName) {
+      activeTool = toolName;
       tabs.forEach((t) => t.classList.toggle('active', t.dataset.tool === toolName));
       panels.forEach((p) => p.classList.toggle('active', p.id === `panel-${toolName}`));
       document.getElementById('tools-top').scrollIntoView({ behavior: 'smooth' });
@@ -983,45 +1032,152 @@
       tab.addEventListener('click', () => selectTool(tab.dataset.tool));
     });
 
-    // Image Compressor
+    // Image Compressor & Resizer (Step 2 Upgrade)
     const imgInput = document.getElementById('imgInput');
     const imgFileName = document.getElementById('imgFileName');
     const imgOutput = document.getElementById('imgOutput');
+    const imgFormatSelect = document.getElementById('imgFormat');
+
+    let currentImgFile = null;
+    let activeCompressedUrl = null;
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+      if (bytes < 1024) return `${bytes} B`;
+      const kb = bytes / 1024;
+      return kb < 1024 ? `${kb.toFixed(1)} KB` : `${(kb / 1024).toFixed(2)} MB`;
+    }
+
+    function setSelectedImage(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        alert('Please choose a valid image file (JPG, PNG, or WebP).');
+        return;
+      }
+      currentImgFile = file;
+      imgFileName.textContent = `Selected: ${file.name} (${formatBytes(file.size)})`;
+    }
 
     imgInput.addEventListener('change', () => {
-      imgFileName.textContent = imgInput.files[0] ? imgInput.files[0].name : 'or drop your image here';
+      if (imgInput.files && imgInput.files[0]) {
+        setSelectedImage(imgInput.files[0]);
+      }
+    });
+
+    // Drag-and-drop on hero dropzone when Compress tab is active
+    ['dragenter', 'dragover'].forEach((evtName) => {
+      dropzoneHero.addEventListener(evtName, (e) => {
+        if (activeTool !== 'compress') return;
+        e.preventDefault();
+        dropzoneHero.classList.add('drag-over');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((evtName) => {
+      dropzoneHero.addEventListener(evtName, (e) => {
+        if (activeTool !== 'compress') return;
+        e.preventDefault();
+        dropzoneHero.classList.remove('drag-over');
+      });
+    });
+
+    dropzoneHero.addEventListener('drop', (e) => {
+      if (activeTool !== 'compress') return;
+      const droppedFile = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (droppedFile) {
+        setSelectedImage(droppedFile);
+      }
+    });
+
+    // Clipboard paste (Ctrl+V / Cmd+V) when Compress tab is active
+    document.addEventListener('paste', (e) => {
+      if (activeTool !== 'compress') return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            const ext = (item.type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '');
+            const pastedFile = new File([blob], `pasted-image.${ext}`, { type: item.type });
+            setSelectedImage(pastedFile);
+            break;
+          }
+        }
+      }
     });
 
     document.getElementById('compressBtn').addEventListener('click', () => {
-      const file = imgInput.files[0];
-      if (!file) return alert('Choose an image first.');
+      const file = currentImgFile || (imgInput.files && imgInput.files[0]);
+      if (!file) return alert('Choose, drop, or paste an image first.');
 
       const quality = Math.min(100, Math.max(10, Number(document.getElementById('imgQuality').value) || 80)) / 100;
       const maxWidth = Number(document.getElementById('imgMaxWidth').value) || 0;
+      const mimeType = imgFormatSelect.value === 'image/webp' ? 'image/webp' : 'image/jpeg';
+      const extension = mimeType === 'image/webp' ? 'webp' : 'jpg';
 
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          let w = img.width;
-          let h = img.height;
+          const origW = img.width;
+          const origH = img.height;
+          let w = origW;
+          let h = origH;
+
           if (maxWidth > 0 && w > maxWidth) {
             h = Math.round((h * maxWidth) / w);
             w = maxWidth;
           }
+
           const canvas = document.createElement('canvas');
           canvas.width = w;
           canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const ctx = canvas.getContext('2d');
+          if (mimeType === 'image/jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+          }
+          ctx.drawImage(img, 0, 0, w, h);
+
           canvas.toBlob((blob) => {
+            if (!blob) {
+              alert('Could not process this image format in your browser.');
+              return;
+            }
+            if (activeCompressedUrl) {
+              URL.revokeObjectURL(activeCompressedUrl);
+            }
             const url = URL.createObjectURL(blob);
+            activeCompressedUrl = url;
+
+            const diffBytes = file.size - blob.size;
+            const pct = file.size > 0 ? ((diffBytes / file.size) * 100) : 0;
+            const savingsText = pct >= 0
+              ? `${pct.toFixed(1)}% smaller`
+              : `${Math.abs(pct).toFixed(1)}% larger`;
+
+            const cleanBase = (file.name || 'image').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
+
             imgOutput.style.display = 'block';
             imgOutput.innerHTML = `
-              <p style="font-size:0.9rem;">Compressed size: <strong>${(blob.size / 1024).toFixed(1)} KB</strong> (${w} &times; ${h}px)</p>
-              <a class="choose-btn" href="${url}" download="trimmed-${file.name.replace(/\.[^.]+$/, '')}.jpg" style="margin-top:0.65rem; padding:0.55rem 1.1rem; font-size:0.85rem;">Download Image</a>
+              <div class="img-stats-grid">
+                <div class="img-stat-cell">
+                  <span>Original</span>
+                  <strong>${formatBytes(file.size)}</strong>
+                </div>
+                <div class="img-stat-cell">
+                  <span>Compressed</span>
+                  <strong>${formatBytes(blob.size)} (${savingsText})</strong>
+                </div>
+                <div class="img-stat-cell">
+                  <span>Dimensions</span>
+                  <strong>${origW}&times;${origH} &rarr; ${w}&times;${h}px</strong>
+                </div>
+              </div>
+              <a class="choose-btn" href="${url}" download="trimmed-${cleanBase}.${extension}" style="margin-top:0.35rem; padding:0.55rem 1.1rem; font-size:0.85rem;">Download .${extension.toUpperCase()}</a>
               <img src="${url}" alt="Compressed image preview" />
             `;
-          }, 'image/jpeg', quality);
+          }, mimeType, quality);
         };
         img.src = e.target.result;
       };
@@ -1297,7 +1453,10 @@
     });
 
     [invFromInput, invToInput, invNumberInput, invDueDateInput, invStatusSelect, invCurrencySelect, invDiscountInput, invTaxInput, invNotesInput]
-      .forEach((el) => el.addEventListener('input', renderInvoice));
+      .forEach((el) => {
+        el.addEventListener('input', renderInvoice);
+        el.addEventListener('change', renderInvoice);
+      });
 
     loadPrefs();
     addLineItem('Web utility setup', 1, '199');
